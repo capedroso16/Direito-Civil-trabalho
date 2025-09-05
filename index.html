@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Curso Interativo – Script 1</title>
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel para JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo } = React;
+
+      // ===== Utils =====
+      function shuffleArray(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+      function normalize(str) {
+        return (str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\\u036f]/g, "")
+          .replace(/[^a-z0-9\\s]/g, " ")
+          .replace(/\\s+/g, " ")
+          .trim();
+      }
+      const failMessages = [
+        "Quase lá! Revise os pontos essenciais e tente de novo.",
+        "Boa tentativa. Releia os resumos e ajuste o que faltou.",
+        "Você está evoluindo. Falta amarrar melhor alguns conceitos.",
+        "Respira e volta nos textos – dá pra fechar 100%!",
+      ];
+      function randomFailMessage() {
+        return failMessages[Math.floor(Math.random() * failMessages.length)];
+      }
+      function evaluateEssay(answer, rubric) {
+        const text = normalize(answer);
+        if (text.length < rubric.minChars) {
+          return { ok: false, reason: `Texto muito curto (mín. ${rubric.minChars} caracteres).` };
+        }
+        let essentialHits = 0;
+        const missing = [];
+        (rubric.essentials || []).forEach((bucket) => {
+          const hit = bucket.terms.some((t) => text.includes(normalize(t)));
+          if (hit) essentialHits++;
+          else missing.push(bucket.label);
+        });
+        let bonusHits = 0;
+        (rubric.bonus || []).forEach((bucket) => {
+          const hit = bucket.terms.some((t) => text.includes(normalize(t)));
+          if (hit) bonusHits++;
+        });
+        const req = rubric.requiredEssentials ?? 2;
+        const passByMain = essentialHits >= req;
+        const passByAlt = rubric.altPassRule
+          ? essentialHits >= (rubric.altPassRule.essentials || 99) &&
+            bonusHits >= (rubric.altPassRule.bonus || 99)
+          : false;
+        const ok = passByMain || passByAlt;
+        const reason = ok ? "" : `${randomFailMessage()} Faltou: ${missing.join(", ") || "pontos essenciais"}.`;
+        return { ok, reason };
+      }
+
+      // ===== Módulos (1 e 2) =====
+      const modules = [
+        {
+          title: "Módulo 1 — Ações Judiciais Coletivas",
+          sections: [
+            { title: "Conceito", juridiquese: "As ações judiciais coletivas tutelam interesses difusos, coletivos e individuais homogêneos.", claro: "São processos para defender muita gente de uma vez." },
+            { title: "Procedimento", juridiquese: "Legitimados entram em juízo, segue rito CPC/leis especiais, decisão pode valer erga omnes.", claro: "Quem a lei autoriza entra, segue o processo, e a decisão costuma valer para todos." },
+            { title: "Exemplo", juridiquese: "Difuso: poluição. Coletivo: cláusula abusiva. Homogêneo: cobrança indevida.", claro: "Ar poluído = difuso, cláusula ruim = coletivo, cobrança errada em massa = homogêneo." },
+          ],
+          questions: [
+            { kind: "multipla", prompt: "Direito difuso é...", options: [
+              { label: "Divisível e individual", correct: false },
+              { label: "Indivisível, titulares indeterminados, vínculo fático", correct: true },
+              { label: "Só de um grupo com vínculo jurídico", correct: false },
+            ]},
+            { kind: "multipla", prompt: "Direito coletivo é...", options: [
+              { label: "Indivisível, grupo determinável e vínculo jurídico", correct: true },
+              { label: "Divisível e individual", correct: false },
+              { label: "Exclusivamente patrimonial", correct: false },
+            ]},
+            { kind: "multipla", prompt: "Exemplo homogêneo:", options: [
+              { label: "Cobrança indevida a consumidores, cada um liquida o seu", correct: true },
+              { label: "Poluição do ar", correct: false },
+              { label: "Cláusula abusiva padrão", correct: false },
+            ]},
+            { kind: "dissertativa", prompt: "Explique diferença entre direitos difusos e coletivos.", rubric: { minChars: 150, essentials: [{label: "difusos", terms:["difuso","indeterminado"]},{label:"coletivos",terms:["coletivo","determinavel","grupo","classe"]}] } },
+            { kind: "dissertativa", prompt: "Dê um exemplo real de direito homogêneo e justifique.", rubric: { minChars: 150, essentials:[{label:"origem comum",terms:["origem comum","mesma origem"]}]} }
+          ]
+        },
+        {
+          title: "Módulo 2 — Ação Civil Pública",
+          sections: [
+            { title: "Conceito", juridiquese: "Lei 7.347/85: protege meio ambiente, consumidor, patrimônio público e outros.", claro: "Usada pelo MP, Defensoria, entes e associações para defender a sociedade." },
+            { title: "Procedimento", juridiquese: "Segue CPC; tutela preventiva e reparatória; decisão erga omnes.", claro: "Juiz pode impedir dano e mandar reparar, decisão vale para todos." },
+            { title: "Exemplo", juridiquese: "Poluição de rio; publicidade enganosa; desvio de verba pública.", claro: "Empresa polui rio, propaganda enganosa, roubo de verba pública." },
+          ],
+          questions: [
+            { kind: "multipla", prompt: "Quem pode propor ACP?", options: [
+              { label: "Só o cidadão individual", correct: false },
+              { label: "MP, Defensoria, entes e associações qualificadas", correct: true },
+              { label: "Qualquer pessoa física", correct: false },
+            ]},
+            { kind: "multipla", prompt: "Sentença ACP tem efeitos...", options: [
+              { label: "Erga omnes (salvo improcedência por falta de provas)", correct: true },
+              { label: "Só inter partes", correct: false },
+              { label: "Só no município", correct: false },
+            ]},
+            { kind: "multipla", prompt: "Objeto típico da ACP:", options: [
+              { label: "Meio ambiente, consumidor, patrimônio público", correct: true },
+              { label: "Anulação de ato por cidadão (ação popular)", correct: false },
+            ]},
+            { kind: "dissertativa", prompt: "Explique a legitimidade ativa na ACP.", rubric: { minChars: 150, essentials: [{label:"MP",terms:["ministerio publico","mp"]},{label:"Defensoria",terms:["defensoria"]},{label:"associacao",terms:["associacao","1 ano"]}] } },
+            { kind: "dissertativa", prompt: "Dê exemplo de pedido liminar e de recomposição em ACP.", rubric: { minChars: 150, essentials:[{label:"inibitoria",terms:["inibitoria","cessar","paralisar"]},{label:"recomposicao",terms:["recomposicao","reparacao","restaurar"]}]} }
+          ]
+        }
+      ];
+
+      // ===== App =====
+      function App() {
+        const [mod, setMod] = useState(0);
+        const [stage, setStage] = useState("texto");
+        const [answers, setAnswers] = useState({});
+        const [seed, setSeed] = useState(0);
+        const [feedback, setFeedback] = useState("");
+
+        const qs = useMemo(() =>
+          modules[mod].questions.map(q => q.kind==="multipla"?{...q,options:shuffleArray(q.options)}:q), [mod,seed]);
+
+        function handleSelect(i,v){ setAnswers(p=>({...p,[i]:v})); }
+
+        function validate(){
+          let acertos=0,ok=true,reasons=[];
+          const multi=qs.filter(q=>q.kind==="multipla");
+          multi.forEach((q,qi)=>{ const sel=answers[qi]; if(sel!==undefined && q.options[sel]?.correct) acertos++; });
+          const multOk=acertos===multi.length;
+          qs.forEach((q,i)=>{ if(q.kind==="dissertativa"){const res=evaluateEssay(answers[i]||\"\",q.rubric||{minChars:100,essentials:[]}); if(!res.ok){ok=false; reasons.push(res.reason);} }});
+          if(!(multOk&&ok)){ setStage(\"texto\"); setAnswers({}); setSeed(n=>n+1); setFeedback(reasons.join(\"\\n\")||randomFailMessage()); return; }
+          if(mod===0) setStage(\"resultado\"); else setStage(\"final\"); 
+        }
+
+        return (
+          <div className=\"mx-auto max-w-3xl p-4\">
+            <h1 className=\"text-2xl font-bold text-indigo-700 mb-4\">{modules[mod].title}</h1>
+            {stage===\"texto\"&&<div className=\"space-y-3\">{modules[mod].sections.map((s,i)=>(<div key={i} className=\"p-3 bg-white rounded shadow\"><h2 className=\"font-semibold\">{s.title}</h2><p className=\"text-sm text-indigo-700\">📖 {s.juridiquese}</p><p className=\"text-sm text-emerald-700\">💡 {s.claro}</p></div>))}<button onClick={()=>setStage(\"prova\")} className=\"bg-indigo-600 text-white px-3 py-1 rounded\">Ir para Prova</button>{feedback&&<p className=\"text-red-600 text-sm\">{feedback}</p>}</div>}
+            {stage===\"prova\"&&<div className=\"space-y-3\">{qs.map((q,qi)=>(<div key={qi} className=\"p-3 bg-white rounded shadow\"><p className=\"font-semibold\">{q.prompt}</p>{q.kind===\"multipla\"?q.options.map((op,oi)=>(<label key={oi} className=\"block\"><input type=\"radio\" name={`q${qi}`} onChange={()=>handleSelect(qi,oi)} checked={answers[qi]===oi}/> {op.label}</label>)):<textarea rows=\"3\" className=\"w-full border p-1\" value={answers[qi]||\"\"} onChange={e=>handleSelect(qi,e.target.value)}/> }</div>))}<button onClick={validate} className=\"bg-emerald-600 text-white px-3 py-1 rounded\">Enviar</button></div>}
+            {stage===\"resultado\"&&<div className=\"p-4 bg-green-100 rounded\"><p>✅ Gabaritou o {modules[mod].title}!</p><button onClick={()=>{setMod(1);setStage(\"texto\");setAnswers({})}} className=\"bg-indigo-600 text-white px-3 py-1 mt-2 rounded\">Ir para Módulo 2</button></div>}
+            {stage===\"final\"&&<div className=\"p-4 bg-blue-100 rounded\"><p>🎯 Script 1 concluído! Use a chave para iniciar o Script 2:</p><p className=\"font-bold text-xl text-indigo-700\">LEX-42</p></div>}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById(\"root\")).render(<App/>);
+    </script>
+  </body>
+</html>
